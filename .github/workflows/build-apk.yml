@@ -71,6 +71,17 @@ jobs:
             echo "org.gradle.caching=true"
             echo "org.gradle.daemon=false"
           } >> android/gradle.properties
+          rm -rf test
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/compilesdk.gradle" <<'EOF2'
+          allprojects {
+            afterEvaluate { p ->
+              if (p.plugins.hasPlugin('com.android.library') || p.plugins.hasPlugin('com.android.application')) {
+                p.android.compileSdk = 36
+              }
+            }
+          }
+          EOF2
           flutter pub get
           flutter build apk --debug --target-platform android-arm64 2>&1 | tee build.log
 
