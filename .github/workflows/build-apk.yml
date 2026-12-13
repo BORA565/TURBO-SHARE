@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Hızlı Aktar 2.4.0 - Android APK
 
 # Repo kökündeki .zip dosyasını açar, Flutter Android projesini kurar ve debug APK derler.
 # Hata olursa nedeni "Summary" sayfasında özetlenir.
@@ -39,7 +39,12 @@ jobs:
             exit 1
           fi
           APP_DIR=$(dirname "$PUBSPEC")
-          echo "Proje klasörü: $APP_DIR"
+          VERSION=$(grep '^version:' "$PUBSPEC" | awk '{print $2}')
+          if [ "$VERSION" != "2.4.0+5" ]; then
+            echo "Beklenen sürüm 2.4.0+5, bulunan: $VERSION" >&2
+            exit 1
+          fi
+          echo "Proje klasörü: $APP_DIR (sürüm $VERSION)"
           echo "APP_DIR=$GITHUB_WORKSPACE/$APP_DIR" >> "$GITHUB_ENV"
 
       - name: Java 17
@@ -143,7 +148,7 @@ jobs:
       - name: APK'yı yükle
         uses: actions/upload-artifact@v4
         with:
-          name: hizli-aktar-apk
+          name: hizli-aktar-2.4.0-apk
           path: ${{ env.APP_DIR }}/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
 
@@ -151,6 +156,6 @@ jobs:
         if: ${{ env.HAS_KEYSTORE == 'true' }}
         uses: actions/upload-artifact@v4
         with:
-          name: hizli-aktar-release-apk
+          name: hizli-aktar-2.4.0-release-apk
           path: ${{ env.APP_DIR }}/build/app/outputs/flutter-apk/hizli-aktar-release.apk
           if-no-files-found: error
