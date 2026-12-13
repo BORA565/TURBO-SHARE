@@ -1,6 +1,7 @@
 name: Build Android APK
 
 # Repo kökündeki .zip dosyasını açar, Flutter Android projesini kurar ve APK derler.
+# Hızlı sürüm: yalnızca arm64-v8a (günümüz telefonlarının çoğu) + Gradle önbelleği.
 on:
   push:
     branches: [main, master]
@@ -9,7 +10,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
 
     steps:
       - name: Repoyu indir
@@ -46,6 +47,15 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Gradle önbelleği
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('*.zip') }}
+          restore-keys: gradle-
+
       - name: Android projesini kur ve APK derle
         run: |
           cd "$APP_DIR"
@@ -55,12 +65,17 @@ jobs:
           rm -f android/app/src/main/java/com/example/hizli_aktar/MainActivity.java
           rm -f android/app/src/main/kotlin/com/example/hizli_aktar/MainActivity.kt
           cp android_overlay/MainActivity.kt android/app/src/main/kotlin/com/example/hizli_aktar/MainActivity.kt
+          {
+            echo "org.gradle.parallel=true"
+            echo "org.gradle.caching=true"
+            echo "org.gradle.daemon=false"
+          } >> android/gradle.properties
           flutter pub get
-          flutter build apk --release --split-per-abi
+          flutter build apk --release --target-platform android-arm64
 
-      - name: APK'ları yükle
+      - name: APK'yı yükle
         uses: actions/upload-artifact@v4
         with:
           name: hizli-aktar-apk
-          path: ${{ env.APP_DIR }}/build/app/outputs/flutter-apk/*.apk
+          path: ${{ env.APP_DIR }}/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
