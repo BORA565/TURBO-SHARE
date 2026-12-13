@@ -65,7 +65,7 @@ jobs:
           mkdir -p android/app/src/main/kotlin/com/example/hizli_aktar
           rm -f android/app/src/main/java/com/example/hizli_aktar/MainActivity.java
           rm -f android/app/src/main/kotlin/com/example/hizli_aktar/MainActivity.kt
-          cp android_overlay/MainActivity.kt android/app/src/main/kotlin/com/example/hizli_aktar/MainActivity.kt
+          cp android_overlay/*.kt android/app/src/main/kotlin/com/example/hizli_aktar/
           {
             echo "org.gradle.parallel=true"
             echo "org.gradle.caching=true"
