@@ -10,7 +10,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
+    env:
+      # Depo ayarlarında KEYSTORE_BASE64 secret'ı tanımlıysa imzalı release APK de üretilir.
+      HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' }}
 
     steps:
       - name: Repoyu indir
@@ -93,6 +96,30 @@ jobs:
           done
           exit 1
 
+      - name: İmzalı release APK (yalnızca keystore secret'ı varsa)
+        if: ${{ env.HAS_KEYSTORE == 'true' }}
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          cd "$APP_DIR"
+          flutter build apk --release --target-platform android-arm64
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)
+          OUT=build/app/outputs/flutter-apk
+          "$APKSIGNER" sign \
+            --ks "$RUNNER_TEMP/release.jks" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD \
+            --key-pass env:KEY_PASSWORD \
+            --out "$OUT/hizli-aktar-release.apk" \
+            "$OUT/app-release.apk"
+          "$APKSIGNER" verify "$OUT/hizli-aktar-release.apk"
+          rm -f "$RUNNER_TEMP/release.jks"
+
       - name: Hata özeti (yalnızca başarısızsa)
         if: failure()
         shell: bash
@@ -114,4 +141,12 @@ jobs:
         with:
           name: hizli-aktar-apk
           path: ${{ env.APP_DIR }}/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+
+      - name: İmzalı release APK'yı yükle
+        if: ${{ env.HAS_KEYSTORE == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hizli-aktar-release-apk
+          path: ${{ env.APP_DIR }}/build/app/outputs/flutter-apk/hizli-aktar-release.apk
           if-no-files-found: error
