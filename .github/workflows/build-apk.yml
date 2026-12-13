@@ -21,7 +21,7 @@ jobs:
 
       - name: Zip dosyasını aç
         run: |
-          ZIP=./hizli_aktar_android_yuksek_hiz_ve_ses.zip
+          ZIP=./hizli_aktar_android.zip
           if [ ! -f "$ZIP" ]; then
             echo "$ZIP bulunamadı. Güncel kaynak ZIP'ini depo köküne yükle." >&2
             exit 1
