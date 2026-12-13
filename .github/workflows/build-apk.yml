@@ -1,7 +1,7 @@
 name: Build Android APK
 
-# Repo kökündeki .zip dosyasını açar, Flutter Android projesini kurar ve APK derler.
-# Hızlı sürüm: yalnızca arm64-v8a (günümüz telefonlarının çoğu) + Gradle önbelleği.
+# Repo kökündeki .zip dosyasını açar, Flutter Android projesini kurar ve debug APK derler.
+# Hata olursa nedeni "Summary" sayfasında özetlenir.
 on:
   push:
     branches: [main, master]
@@ -57,6 +57,7 @@ jobs:
           restore-keys: gradle-
 
       - name: Android projesini kur ve APK derle
+        shell: bash
         run: |
           cd "$APP_DIR"
           flutter create --platforms=android --org com.example --project-name hizli_aktar .
@@ -71,11 +72,27 @@ jobs:
             echo "org.gradle.daemon=false"
           } >> android/gradle.properties
           flutter pub get
-          flutter build apk --release --target-platform android-arm64
+          flutter build apk --debug --target-platform android-arm64 2>&1 | tee build.log
+
+      - name: Hata özeti (yalnızca başarısızsa)
+        if: failure()
+        shell: bash
+        run: |
+          cd "$APP_DIR" || exit 0
+          {
+            echo "## Derleme hatası özeti"
+            echo '```'
+            grep -n -B2 -A14 -E "What went wrong|Error:|error:|^e: |FAILURE:|Target .* failed" build.log | head -n 150
+            echo '```'
+            echo "## Dart analiz hataları"
+            echo '```'
+            (flutter analyze 2>&1 | grep -E "error •" | head -n 40) || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: APK'yı yükle
         uses: actions/upload-artifact@v4
         with:
           name: hizli-aktar-apk
-          path: ${{ env.APP_DIR }}/build/app/outputs/flutter-apk/app-release.apk
+          path: ${{ env.APP_DIR }}/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
