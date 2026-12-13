@@ -10,7 +10,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
 
     steps:
       - name: Repoyu indir
@@ -83,7 +83,15 @@ jobs:
           }
           EOF2
           flutter pub get
-          flutter build apk --debug --target-platform android-arm64 2>&1 | tee build.log
+          for i in 1 2 3 4; do
+            echo "=== Derleme denemesi $i ===" | tee -a build.log
+            if flutter build apk --debug --target-platform android-arm64 2>&1 | tee -a build.log; then
+              [ -f build/app/outputs/flutter-apk/app-debug.apk ] && exit 0
+            fi
+            echo "Başarısız, 60 sn sonra tekrar denenecek..." | tee -a build.log
+            sleep 60
+          done
+          exit 1
 
       - name: Hata özeti (yalnızca başarısızsa)
         if: failure()
