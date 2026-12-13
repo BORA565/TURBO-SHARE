@@ -21,7 +21,11 @@ jobs:
 
       - name: Zip dosyasını aç
         run: |
-          ZIP=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          ZIP=./hizli_aktar_android_yuksek_hiz_ve_ses.zip
+          if [ ! -f "$ZIP" ]; then
+            echo "$ZIP bulunamadı. Güncel kaynak ZIP'ini depo köküne yükle." >&2
+            exit 1
+          fi
           if [ -z "$ZIP" ]; then
             echo "Repo kökünde .zip dosyası bulunamadı." >&2
             exit 1
