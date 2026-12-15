@@ -1,4 +1,4 @@
-name: Hızlı Aktar 2.4.0 - Android APK
+name: Build Android APK
 
 # Repo kökündeki .zip dosyasını açar, Flutter Android projesini kurar ve debug APK derler.
 # Hata olursa nedeni "Summary" sayfasında özetlenir.
@@ -21,11 +21,7 @@ jobs:
 
       - name: Zip dosyasını aç
         run: |
-          ZIP=./hizli_aktar_android.zip
-          if [ ! -f "$ZIP" ]; then
-            echo "$ZIP bulunamadı. Güncel kaynak ZIP'ini depo köküne yükle." >&2
-            exit 1
-          fi
+          ZIP=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
           if [ -z "$ZIP" ]; then
             echo "Repo kökünde .zip dosyası bulunamadı." >&2
             exit 1
@@ -39,12 +35,9 @@ jobs:
             exit 1
           fi
           APP_DIR=$(dirname "$PUBSPEC")
-          VERSION=$(grep '^version:' "$PUBSPEC" | awk '{print $2}')
-          if [ "$VERSION" != "2.4.0+5" ]; then
-            echo "Beklenen sürüm 2.4.0+5, bulunan: $VERSION" >&2
-            exit 1
-          fi
-          echo "Proje klasörü: $APP_DIR (sürüm $VERSION)"
+          echo "Proje klasörü: $APP_DIR"
+          # Sürüm yalnızca bilgi için yazdırılır; eşleşme kontrolü yoktur.
+          echo "Uygulama sürümü: $(grep -m1 '^version:' "$PUBSPEC")"
           echo "APP_DIR=$GITHUB_WORKSPACE/$APP_DIR" >> "$GITHUB_ENV"
 
       - name: Java 17
@@ -148,7 +141,7 @@ jobs:
       - name: APK'yı yükle
         uses: actions/upload-artifact@v4
         with:
-          name: hizli-aktar-2.4.0-apk
+          name: hizli-aktar-apk
           path: ${{ env.APP_DIR }}/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
 
@@ -156,6 +149,6 @@ jobs:
         if: ${{ env.HAS_KEYSTORE == 'true' }}
         uses: actions/upload-artifact@v4
         with:
-          name: hizli-aktar-2.4.0-release-apk
+          name: hizli-aktar-release-apk
           path: ${{ env.APP_DIR }}/build/app/outputs/flutter-apk/hizli-aktar-release.apk
           if-no-files-found: error
