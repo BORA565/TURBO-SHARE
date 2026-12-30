@@ -2,6 +2,11 @@ name: Build Android APK
 
 # Repo kökündeki .zip dosyasını açar, Flutter Android projesini kurar ve debug APK derler.
 # Hata olursa nedeni "Summary" sayfasında özetlenir.
+# Tek bir APK derlemesi çalışsın; yeni çalıştırma eskisini iptal ederek kuyruk birikmesini önlesin.
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main, master]
@@ -88,6 +93,7 @@ jobs:
           }
           EOF2
           flutter pub get
+          set -o pipefail
           for i in 1 2 3 4; do
             echo "=== Derleme denemesi $i ===" | tee -a build.log
             if flutter build apk --debug --target-platform android-arm64 2>&1 | tee -a build.log; then
